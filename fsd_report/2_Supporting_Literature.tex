@@ -1,0 +1,31 @@
+\chapter{SUPPORTING LITERATURE}
+
+\section{MERN Stack Architecture}
+The MERN stack is a popular full-stack JavaScript framework consisting of MongoDB, Express.js, React, and Node.js. This architecture enables developers to use a single programming language (JavaScript) across the entire application stack, from the database layer to the user interface. The MERN stack has gained significant popularity due to its scalability, performance, and the extensive ecosystem of npm packages available for rapid development.
+\\\\
+MongoDB, a NoSQL document-oriented database, stores data in flexible JSON-like BSON documents, making it ideal for applications that require dynamic schemas and rapid iteration. Express.js provides a minimal and flexible web framework for Node.js, simplifying the creation of RESTful APIs. React, developed by Meta, offers a component-based architecture for building interactive user interfaces with efficient DOM rendering through its virtual DOM diffing algorithm. Node.js enables server-side execution of JavaScript using the V8 engine, providing an event-driven, non-blocking I/O model that is lightweight and efficient.
+
+\section{JWT Authentication}
+JSON Web Tokens (JWT) represent a compact, URL-safe means of representing claims between two parties. In web applications, JWTs are commonly used for authentication and authorization. When a user logs in, the server generates a signed JWT containing the user's identity information, which is then sent to the client. The client includes this token in subsequent requests, allowing the server to verify the user's identity without maintaining session state, making the system stateless and scalable.
+\\\\
+The token consists of three parts: a Header (specifying the algorithm and token type), a Payload (containing claims such as user ID and expiration time), and a Signature (generated using a secret key to verify the token's integrity). This approach eliminates the need for server-side session storage and works seamlessly with RESTful APIs.
+
+\section{MongoDB Atlas}
+MongoDB Atlas is a fully managed cloud database service provided by MongoDB Inc. It offers automated backups, scaling, and security features, allowing developers to focus on application development rather than database administration. Atlas supports deployment across major cloud providers (AWS, Google Cloud, Azure) and provides features such as automatic failover, encryption at rest, and network isolation.
+\\\\
+For the Smart Notes application, MongoDB Atlas serves as the primary data store, hosting both user profiles and note documents. Its cloud-based nature ensures that data is accessible from anywhere and is automatically replicated across multiple nodes for high availability and durability.
+
+\section{React and Vite}
+React is a declarative, component-based JavaScript library for building user interfaces. Its virtual DOM mechanism efficiently updates only the changed elements in the actual DOM, resulting in high performance. React's unidirectional data flow and component lifecycle methods make it predictable and easy to debug.
+\\\\
+Vite is a next-generation frontend build tool that provides extremely fast development server startup and hot module replacement (HMR). Unlike traditional bundlers like Webpack that bundle all modules before serving, Vite leverages native ES modules in the browser during development, resulting in near-instantaneous server start regardless of application size. For production builds, Vite uses Rollup, a highly efficient bundler that produces optimized output.
+
+\section{RESTful API Design}
+Representational State Transfer (REST) is an architectural style for designing networked applications. RESTful APIs use standard HTTP methods (GET, POST, PUT, DELETE) to perform operations on resources identified by URLs. This approach provides a stateless, cacheable, and uniform interface that promotes scalability and simplicity.
+\\\\
+The Smart Notes backend implements RESTful endpoints for user authentication (/api/auth) and note management (/api/notes), following best practices such as proper HTTP status codes, input validation using express-validator, and consistent JSON response formats.
+
+\section{Bcrypt Password Hashing}
+Password security is a critical aspect of any web application. Bcrypt is a password-hashing function based on the Blowfish cipher that incorporates a salt to protect against rainbow table attacks and a configurable work factor to resist brute-force attacks as hardware capabilities improve. Unlike simple hash functions like MD5 or SHA-256, bcrypt is intentionally slow, making it computationally expensive for attackers to crack hashed passwords.
+\\\\
+In the Smart Notes application, bcrypt with a salt factor of 12 is used to hash user passwords before storing them in MongoDB Atlas, ensuring that even if the database is compromised, the actual passwords remain protected.

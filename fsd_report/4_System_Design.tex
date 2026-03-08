@@ -1,0 +1,306 @@
+\chapter{SYSTEM DESIGN}
+
+ \section{Use Case Model}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    actor/.style={draw, minimum height=1.5cm, minimum width=0.5cm},
+    usecase/.style={draw, ellipse, text width=2.5cm, text centered, minimum height=1cm, font=\small},
+    node distance=1.2cm
+]
+
+% System boundary
+\draw[rounded corners, dashed, blue!40] (-1,-7.5) rectangle (7,1.5);
+\node[anchor=north west, font=\bfseries\small, blue!60] at (-0.8,1.3) {Smart Notes System};
+
+% Actor - User (left side)
+\node at (-3,0) (user-head) {};
+\draw (-3,0) circle (0.3);
+\draw (-3,-0.3) -- (-3,-1);
+\draw (-3.4,-0.6) -- (-2.6,-0.6);
+\draw (-3,-1) -- (-3.3,-1.5);
+\draw (-3,-1) -- (-2.7,-1.5);
+\node[below, font=\small\bfseries] at (-3,-1.6) {User};
+
+% Actor - MongoDB Atlas (right side)
+\node at (9.5,-3) (db-head) {};
+\draw (9.5,-3) circle (0.3);
+\draw (9.5,-3.3) -- (9.5,-4);
+\draw (9.1,-3.6) -- (9.9,-3.6);
+\draw (9.5,-4) -- (9.2,-4.5);
+\draw (9.5,-4) -- (9.8,-4.5);
+\node[below, font=\small\bfseries] at (9.5,-4.6) {MongoDB Atlas};
+
+% Use cases
+\node[usecase] (register) at (3,1) {Register};
+\node[usecase] (login) at (3,-0.5) {Login};
+\node[usecase] (create) at (3,-2) {Create Note};
+\node[usecase] (view) at (3,-3.5) {View Notes};
+\node[usecase] (edit) at (3,-5) {Edit Note};
+\node[usecase] (delete) at (3,-6.5) {Delete Note};
+\node[usecase] (search) at (6,-1.5) {Search Notes};
+\node[usecase] (pin) at (6,-3) {Pin/Unpin Note};
+\node[usecase] (tag) at (6,-4.5) {Manage Tags};
+\node[usecase] (logout) at (6,-6) {Logout};
+
+% User connections
+\draw (-2.6,-0.6) -- (register.west);
+\draw (-2.6,-0.6) -- (login.west);
+\draw (-2.6,-0.6) -- (create.west);
+\draw (-2.6,-0.6) -- (view.west);
+\draw (-2.6,-0.6) -- (edit.west);
+\draw (-2.6,-0.6) -- (delete.west);
+\draw (-2.6,-0.6) -- (search.west);
+\draw (-2.6,-0.6) -- (pin.west);
+\draw (-2.6,-0.6) -- (tag.west);
+\draw (-2.6,-0.6) -- (logout.west);
+
+% DB connections
+\draw (register.east) -- (9.1,-3.3);
+\draw (login.east) -- (9.1,-3.3);
+\draw (create.east) -- (9.1,-3.3);
+\draw (view.east) -- (9.1,-3.3);
+\draw (edit.east) -- (9.1,-3.3);
+\draw (delete.east) -- (9.1,-3.3);
+
+\end{tikzpicture}
+\caption{Use Case Diagram}
+\label{fig:use_case}
+\end{figure}
+
+\noindent
+The Use Case diagram illustrates the interactions between the primary actors (User and MongoDB Atlas) and the Smart Notes system. The User can perform all note management operations after authentication. The system boundary encompasses all application features including registration, login, CRUD operations, search, tag management, pinning, and logout. MongoDB Atlas serves as the external database actor that persists all user and note data.
+
+ \section{Activity Diagram}
+ \subsection{User Authentication Flow}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    start/.style={circle, draw, fill=black, minimum size=8mm},
+    stop/.style={circle, draw, fill=black, minimum size=6mm, double, double distance=2pt},
+    process/.style={rectangle, draw, rounded corners, text width=3cm, text centered, minimum height=0.8cm, fill=blue!5, font=\small},
+    decision/.style={diamond, draw, text width=1.5cm, text centered, aspect=2, fill=yellow!10, font=\small},
+    arrow/.style={-{Stealth[length=3mm]}, thick},
+    node distance=1.2cm
+]
+
+\node[start] (s) {};
+\node[process, below=of s] (open) {Open Application};
+\node[decision, below=1.5cm of open] (hasacc) {Has Account?};
+\node[process, right=2cm of hasacc] (reg) {Register with Name, Email, Password};
+\node[process, below=1.5cm of hasacc] (login) {Enter Email \& Password};
+\node[decision, below=1.5cm of login] (valid) {Credentials Valid?};
+\node[process, left=2cm of valid] (error) {Show Error Message};
+\node[process, below=1.5cm of valid] (token) {Generate JWT Token};
+\node[process, below=of token] (dash) {Redirect to Dashboard};
+\node[stop, below=of dash] (e) {};
+
+\draw[arrow] (s) -- (open);
+\draw[arrow] (open) -- (hasacc);
+\draw[arrow] (hasacc) -- node[above, font=\small] {No} (reg);
+\draw[arrow] (hasacc) -- node[right, font=\small] {Yes} (login);
+\draw[arrow] (reg.south) |- ([yshift=-0.3cm]reg.south) -| ([xshift=2cm]login.east) -- (login.east);
+\draw[arrow] (login) -- (valid);
+\draw[arrow] (valid) -- node[above, font=\small] {No} (error);
+\draw[arrow] (error.south) |- ([yshift=-0.5cm]error.south) -| ([xshift=-2cm]login.west) -- (login.west);
+\draw[arrow] (valid) -- node[right, font=\small] {Yes} (token);
+\draw[arrow] (token) -- (dash);
+\draw[arrow] (dash) -- (e);
+
+\end{tikzpicture}
+\caption{Activity Diagram -- User Authentication}
+\label{fig:auth_activity}
+\end{figure}
+
+\subsection{Note Management Flow}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    start/.style={circle, draw, fill=black, minimum size=8mm},
+    stop/.style={circle, draw, fill=black, minimum size=6mm, double, double distance=2pt},
+    process/.style={rectangle, draw, rounded corners, text width=3cm, text centered, minimum height=0.8cm, fill=blue!5, font=\small},
+    decision/.style={diamond, draw, text width=1.5cm, text centered, aspect=2, fill=yellow!10, font=\small},
+    arrow/.style={-{Stealth[length=3mm]}, thick},
+    node distance=1.2cm
+]
+
+\node[start] (s) {};
+\node[process, below=of s] (dash) {View Dashboard};
+\node[decision, below=1.5cm of dash] (action) {User Action?};
+\node[process, left=2.5cm of action] (create) {Click New Note};
+\node[process, right=2.5cm of action] (search) {Type Search Query};
+\node[process, below=2cm of action] (clicknote) {Click Existing Note};
+\node[process, below=of create] (fill) {Fill Title, Content, Tags, Color};
+\node[process, below=of fill] (save) {Save to MongoDB};
+\node[process, below=of clicknote] (editmodal) {Open Edit Modal};
+\node[process, below=of editmodal] (modify) {Modify \& Update};
+\node[process, below=of search] (filter) {Filter Notes via API};
+\node[process, below=4cm of action] (refresh) {Refresh Dashboard};
+\node[stop, below=of refresh] (e) {};
+
+\draw[arrow] (s) -- (dash);
+\draw[arrow] (dash) -- (action);
+\draw[arrow] (action) -- node[above, font=\small] {Create} (create);
+\draw[arrow] (action) -- node[above, font=\small] {Search} (search);
+\draw[arrow] (action) -- node[right, font=\small] {Edit} (clicknote);
+\draw[arrow] (create) -- (fill);
+\draw[arrow] (fill) -- (save);
+\draw[arrow] (save.south) |- (refresh.west);
+\draw[arrow] (clicknote) -- (editmodal);
+\draw[arrow] (editmodal) -- (modify);
+\draw[arrow] (modify.south) |- (refresh.east);
+\draw[arrow] (search) -- (filter);
+\draw[arrow] (filter.south) |- ([yshift=0.3cm]refresh.north) -- (refresh.north);
+\draw[arrow] (refresh) -- (e);
+
+\end{tikzpicture}
+\caption{Activity Diagram -- Note Management}
+\label{fig:note_activity}
+\end{figure}
+
+\noindent
+This activity diagram illustrates the note management workflow within the Smart Notes application. From the dashboard, users can create new notes, search existing notes, or click on a note to edit it. All operations result in a dashboard refresh that reflects the latest data from MongoDB Atlas.
+
+ \section{System Design}
+ 
+ The system follows the Model-View-Controller (MVC) architectural pattern, ensuring clean separation of concerns between data management, business logic, and presentation.\\\\
+ 
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw, rounded corners=5pt, text width=12cm, text centered, minimum height=1.5cm, font=\small},
+    arrow/.style={-{Stealth[length=3mm]}, thick, blue!60},
+    label/.style={font=\small\bfseries, blue!60},
+    node distance=0.8cm
+]
+
+\node[layer, fill=green!10] (client) {
+\textbf{React Frontend (Vite)}\\
+Login | Register | Dashboard | KanbanBoard | CalendarView | MindMap | Analytics
+};
+
+\node[layer, fill=orange!10, below=of client] (api) {
+\textbf{Express.js REST API}\\
+Auth Routes (/api/auth/*) | Notes Routes (/api/notes/*)\\
+JWT Middleware | CORS | Validation
+};
+
+\node[layer, fill=purple!10, below=of api] (models) {
+\textbf{Mongoose Models}\\
+User Schema (name, email, password) | Note Schema (title, content, tags, color, isPinned)
+};
+
+\node[layer, fill=blue!10, below=of models] (db) {
+\textbf{MongoDB Atlas (Cloud)}\\
+Users Collection | Notes Collection | Indexes
+};
+
+\draw[arrow] (client) -- node[right, label] {Axios + JWT} (api);
+\draw[arrow] (api) -- node[right, label] {Mongoose ODM} (models);
+\draw[arrow] (models) -- node[right, label] {MongoDB Driver} (db);
+
+\end{tikzpicture}
+\caption{System Architecture Diagram}
+\label{fig:architecture}
+\end{figure}
+
+ \subsection{UI Design}
+ 
+ The Smart Notes application features a modern dark glassmorphism user interface designed for clarity and visual appeal. The design system uses a Catppuccin-inspired color palette with the following key elements:
+
+\begin{itemize}
+    \item \textbf{Color Palette:} Dark base (\#0f0f1a), surface (\#1a1a2e), with accent colors including blue (\#89b4fa), green (\#a6e3a1), purple (\#cba6f7), and red (\#f38ba8).
+    \item \textbf{Typography:} Inter font family from Google Fonts with weights ranging from 300 (light) to 800 (extra-bold).
+    \item \textbf{Glassmorphism:} Semi-transparent backgrounds with backdrop blur effects create depth and layering.
+    \item \textbf{Animations:} Floating background orbs on auth pages, fade-up animations for cards, hover lift effects, and smooth transitions using cubic-bezier timing.
+    \item \textbf{Responsive Grid:} Notes displayed in a CSS Grid with auto-fill and minmax for fluid responsive layout.
+\end{itemize}
+
+The UI consists of the following key screens:
+\begin{enumerate}
+    \item \textbf{Login Page:} Centered glassmorphic card with email/password inputs, animated background orbs, and link to registration.
+    \item \textbf{Register Page:} Similar to login with additional name and confirm password fields.
+    \item \textbf{Dashboard:} Navbar with user avatar, search bar, ``New Note'' button, and intuitive list of note cards.
+    \item \textbf{Admin Dashboard:} A dedicated tabular interface for administrators to view and manage registered users and their notes.
+    \item \textbf{Kanban Board:} A drag-and-drop interface for organizing notes by status (e.g., Todo, In Progress, Done).
+    \item \textbf{Calendar View:} A full-page calendar displaying notes by their creation or target dates.
+    \item \textbf{Mind Map:} An interactive, node-based visualization showing connections between notes and tags.
+    \item \textbf{Analytics Dashboard:} Statistical charts representing note-taking activity, completed tasks, and tag distributions.
+    \item \textbf{Shared Note View:} A public, read-only interface displaying a safely formatted note, complete with markdown and attachments.
+    \item \textbf{Note Modal:} Overlay tabbed modal for creating/editing notes featuring a rich Markdown Editor, Speech-to-Text dictation toggle, tag input, color picker, file attachment uploader, and reminder scheduling.
+\end{enumerate}
+
+\subsection{Data Design}
+
+The application uses two primary MongoDB collections:
+
+\textbf{Users Collection Schema:}
+\begin{lstlisting}[style=jsstyle]
+{
+  name: { type: String, required: true, minlength: 2 },
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true, minlength: 6 },
+  role: { type: String, enum: ['user', 'admin'], default: 'user' },
+  createdAt: Date,
+  updatedAt: Date
+}
+\end{lstlisting}
+
+\textbf{Notes Collection Schema:}
+\begin{lstlisting}[style=jsstyle]
+{
+  title: { type: String, required: true, maxlength: 200 },
+  content: { type: String, required: true },
+  tags: [{ type: String, lowercase: true }],
+  isPinned: { type: Boolean, default: false },
+  color: { type: String, default: '#1e1e2e' },
+  user: { type: ObjectId, ref: 'User', required: true },
+  reminderDetails: {
+    setDate: Date,
+    timeValue: String,
+    notified: Boolean
+  },
+  attachments: [{
+    filename: String,
+    path: String,
+    mimetype: String
+  }],
+  collaborators: [{ type: String }],
+  isPublic: { type: Boolean, default: false },
+  createdAt: Date,
+  updatedAt: Date
+}
+\end{lstlisting}
+
+\subsection{API Design}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabular}{|c|p{3.5cm}|p{3.5cm}|c|}
+\hline
+\textbf{Method} & \textbf{Endpoint} & \textbf{Description} & \textbf{Auth} \\
+\hline
+GET & /api/admin/users & Get all users (Admin only) & Yes \\
+\hline
+DELETE & /api/admin/users/:id & Delete user (Admin only) & Yes \\
+\hline
+GET & /api/notes/shared/:id & View public note & No \\
+\hline
+POST & /api/notes/:id/upload & Upload attachments & Yes \\
+\hline
+POST & /api/notes & Create a note & Yes \\
+\hline
+PUT & /api/notes/:id & Update a note & Yes \\
+\hline
+DELETE & /api/notes/:id & Delete a note & Yes \\
+\hline
+\end{tabular}
+\caption{REST API Endpoints Overview}
+\label{tab:api_endpoints}
+\end{table}
+

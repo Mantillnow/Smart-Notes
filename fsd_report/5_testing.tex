@@ -1,0 +1,166 @@
+\chapter{TESTING}
+Testing is a crucial part of web application development, ensuring that all features work correctly, data flows securely, and the user experience remains smooth. The Smart Notes application was tested across multiple levels---unit testing, integration testing, system testing, regression testing, and performance testing---to verify the quality and reliability of all components.
+
+\section{Unit Testing}
+Unit testing focuses on testing individual components of the application, such as API endpoints, React components, and utility functions, to ensure they function correctly in isolation.
+
+\renewcommand{\arraystretch}{1.3}
+
+\begin{longtable}{|p{1.5cm}|p{2.5cm}|p{4cm}|p{4cm}|c|}
+    
+    \hline
+    \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+    \hline
+    \endfirsthead
+
+    \hline
+    \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+    \hline
+    \endhead
+
+    \hline
+    
+    \endfoot
+
+    \hline
+    \caption{Unit Test Cases for Smart Notes} \label{tab:unit_tests} \\
+    \endlastfoot
+
+    UT01 & User Registration & \raggedright Verify that a new user can register with valid name, email, and password & \raggedright User is created in MongoDB Atlas and JWT token is returned & Pass \\
+    \hline
+    UT02 & User Login & \raggedright Verify that registered users can log in with correct credentials & \raggedright JWT token is returned with user data & Pass \\
+    \hline
+    UT03 & Password Hashing & \raggedright Ensure passwords are hashed before storage using bcrypt & \raggedright Stored password is different from plain text input & Pass \\
+    \hline
+    UT04 & JWT Generation & \raggedright Verify JWT token is generated with correct user ID and expiration & \raggedright Token decodes to correct user ID with 7-day expiry & Pass \\
+    \hline
+    UT05 & Create Note & \raggedright Verify a note can be created with title, content, tags, and color & \raggedright Note is saved to MongoDB with correct fields & Pass \\
+    \hline
+    UT06 & Update Note & \raggedright Verify note fields can be updated individually & \raggedright Updated fields reflect in the database & Pass \\
+    \hline
+    UT07 & Delete Note & \raggedright Verify a note can be permanently deleted & \raggedright Note is removed from the database & Pass \\
+    \hline
+    UT08 & Pin Toggle & \raggedright Verify pin status can be toggled on a note & \raggedright isPinned field changes between true/false & Pass \\
+    \hline
+    UT09 & Search Notes & \raggedright Verify search returns matching notes by title, content, or tags & \raggedright Only matching notes are returned & Pass \\
+    \hline
+    UT10 & Input Validation & \raggedright Ensure empty title/content is rejected when creating notes & \raggedright 400 error with validation message is returned & Pass \\
+    \hline
+    UT11 & Admin Access & \raggedright Verify non-admins cannot access admin endpoints & \raggedright 403 Forbidden is returned & Pass \\
+    \hline
+    UT12 & File Uploads & \raggedright Ensure images and files attach using multer & \raggedright File metadata is saved to note attachments array & Pass \\
+    \hline
+    UT13 & Public Sharing & \raggedright Verify generating public link toggle sets isPublic flag & \raggedright Unauthenticated visitors can view note by ID & Pass \\
+    \hline
+    UT14 & Export PDF & \raggedright Test html2pdf module generates properly formatted file & \raggedright File downloads to local machine & Pass \\
+    \hline
+    UT15 & Smart Reminders & \raggedright Test global polling triggers toast notification & \raggedright Notification appears when due date matches & Pass \\
+    \end{longtable}
+
+\newpage
+\section{Integration Testing}
+Integration testing ensures that different application components interact correctly with each other. It verifies that the frontend communicates properly with the backend API, and that the API correctly interfaces with MongoDB Atlas.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \small
+    \begin{tabular}{|c|p{3cm}|p{3cm}|p{3cm}|c|}
+        \hline
+        \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+        \hline
+        IT01 & Auth Flow & Verify complete registration-to-dashboard flow & User registers, receives token, redirects to dashboard & Pass \\
+        \hline
+        IT02 & Login and Notes & Ensure logged-in user can create and view notes & Notes appear on dashboard after creation & Pass \\
+        \hline
+        IT03 & JWT Middleware & Verify protected routes reject unauthenticated requests & 401 Unauthorized returned for missing/invalid tokens & Pass \\
+        \hline
+        IT04 & Axios Interceptors & Check if expired tokens trigger redirect to login & User is redirected to login on 401 response & Pass \\
+        \hline
+        IT05 & Search API & Verify frontend search input triggers correct API calls with debounce & API receives query after 300ms delay & Pass \\
+        \hline
+        IT06 & Data Isolation & Ensure users can only access their own notes & Notes from other users are not returned & Pass \\
+        \hline
+    \end{tabular}
+    \caption{Integration Test Cases for Smart Notes}
+    \label{tab:integration_tests}
+\end{table}
+
+\newpage
+\section{System Testing}
+System testing evaluates the entire application as a complete system to ensure that all components work together correctly across the full MERN stack.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|c|c|p{4cm}|p{3cm}|c|}
+        \hline
+        \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+        \hline
+        ST01 & App Launch & Verify both servers start with npm run dev & Backend on :5000, Frontend on :5173 & Pass \\
+        \hline
+        ST02 & MongoDB Connection & Check connection to MongoDB Atlas cluster & Connection established successfully & Pass \\
+        \hline
+        ST03 & Full User Flow & Complete flow: register, create notes, search, edit, pin, delete, logout & All operations complete successfully & Pass \\
+        \hline
+        ST04 & Route Guards & Verify protected routes redirect to login & Unauthenticated access redirected & Pass \\
+        \hline
+        ST05 & Responsive Layout & Test UI on mobile, tablet, and desktop viewports & UI adapts correctly to all sizes & Pass \\
+        \hline
+    \end{tabular}
+    \caption{System Test Cases for Smart Notes}
+    \label{tab:system_tests}
+\end{table}
+
+\newpage
+\section{Regression Testing}
+Regression testing ensures that recent code changes do not negatively affect existing functionality.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \small
+    \begin{tabular}{|c|c|p{3cm}|p{3cm}|c|}
+        \hline
+        \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+        \hline
+        RT01 & Auth System & \raggedright Verify login still works after adding note features & \raggedright Login and registration work correctly & Pass \\
+        \hline
+        RT02 & Note CRUD & \raggedright Ensure search feature addition doesn't break CRUD & \raggedright All CRUD operations function properly & Pass \\
+        \hline
+        RT03 & Pin Feature & \raggedright Check pin/unpin after adding color coding & \raggedright Pinning works alongside color selection & Pass \\
+        \hline
+        RT04 & UI Components & \raggedright Test modal after updating dashboard layout & \raggedright Modal opens and closes correctly & Pass \\
+        \hline
+        RT05 & API Endpoints & \raggedright Validate all endpoints after middleware updates & \raggedright All routes return expected responses & Pass \\
+        \hline
+    \end{tabular}
+    \caption{Regression Test Cases for Smart Notes}
+    \label{tab:regression_tests}
+\end{table}
+
+\newpage
+\section{Performance Testing}
+Performance testing ensures that the application runs efficiently under normal and peak conditions.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|c|c|p{4cm}|p{3cm}|c|}
+        \hline
+        \textbf{Test Case ID} & \textbf{Component} & \textbf{Test Description} & \textbf{Expected Result} & \textbf{Status} \\
+        \hline
+        PT01 & API Response & Measure average API response time for CRUD operations & Response time under 500ms & Pass \\
+        \hline
+        PT02 & Frontend Load & Measure initial page load time & Page loads within 3 seconds & Pass \\
+        \hline
+        PT03 & Search Debounce & Verify search doesn't overwhelm API with rapid typing & Only one request per 300ms pause & Pass \\
+        \hline
+        PT04 & Memory Usage & Monitor browser memory during extended use & Memory stays within reasonable limits & Pass \\
+        \hline
+        PT05 & MongoDB Atlas & Verify database query performance with indexes & Indexed queries complete in under 100ms & Pass \\
+        \hline
+    \end{tabular}
+    \caption{Performance Test Cases for Smart Notes}
+    \label{tab:performance_tests}
+\end{table}

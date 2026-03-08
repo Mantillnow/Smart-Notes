@@ -1,0 +1,280 @@
+\chapter{SYSTEM ANALYSIS}
+ 
+ \section{Module Description}
+ The Smart Note Taking Web Application is divided into multiple functional modules, each playing a key role in ensuring smooth operation, secure data management, and an engaging user experience. The main modules include:
+ \begin{itemize}
+    \item \textbf{User Authentication Module:} This module handles user registration and login functionality. It processes user credentials, validates input using express-validator, hashes passwords using bcrypt with a salt factor of 12, and generates JWT tokens for session management. The module ensures that only registered users can access the application's features. It interacts with MongoDB Atlas to store and retrieve user credentials securely. Upon successful authentication, a signed JWT token is returned to the client, which is stored in localStorage and automatically attached to all subsequent API requests via Axios interceptors. It also manages role-based access control, distinguishing between standard users and system administrators.
+    \item \textbf{Note Management Module:} This is the core module of the application, responsible for all CRUD operations on notes. Users can create new notes with titles, content, tags, custom colors, and file attachments (images/documents) using multer. The module supports updating existing notes, deleting notes with confirmation prompts, generating public shareable links, and retrieving all notes for the authenticated user. Notes are sorted by pinned status first, then by last updated date, ensuring the most relevant notes appear at the top. Each note is associated with its owner through a MongoDB reference, ensuring data isolation between users.
+    \item \textbf{Collaboration \& Reminders Module:} Users can securely share their notes with other registered members to collaborate. They can also set future date and time reminders which are tracked globally and present localized toast notifications when due.
+    \item \textbf{Search \& Filter Module:} This module provides real-time search functionality using debounced input. The backend performs a case-insensitive regex search across note titles, content, and tags, returning only matching results, minimizing unnecessary API calls while providing a responsive search experience.
+    \item \textbf{Advanced Content Module:} The application features a powerful Markdown editor allowing users to create richly formatted notes. It includes a live preview toggle, integrates the Web Speech API for seamless speech-to-text dictation, and allows users to export any note directly into a high-quality PDF document.
+    \item \textbf{Data Visualization Module:} To provide multiple perspectives on user data, the system includes interactive views: a drag-and-drop Kanban Board for workflow management, a dynamic Calendar view for date-based events, interactive Mind Maps for visualizing connections, and an Analytics dashboard showing productivity statistics.
+    \item \textbf{Admin Management Module:} System administrators have access to a dedicated dashboard to view the total user base, monitor activity via note counts, and securely delete abusive or inactive users and their associated data.
+    \item \textbf{UI \& Interaction Module:} The user interface is built with React and features a modern dark glassmorphism design. This module manages all UI components including the responsive navbar, note cards with hover effects, modal dialogs, and animated background elements.
+    \item \textbf{API Communication Module:} This module handles all communication between the frontend and backend using Axios, utilizing automatic JWT token injection through request interceptors.
+\end{itemize}
+\section{Business Rules}
+Business rules are specific guidelines, conditions, or constraints that govern the operations of the system. They define how processes and activities should be conducted to ensure consistency, security, and alignment with project objectives.\\\\
+\textbf{User Management}
+\begin{itemize}
+    \item Users must register with a valid email address, a name of at least 2 characters, and a password of at least 6 characters.
+    \item Each email address can only be associated with one user account; duplicate registrations are rejected.
+    \item Passwords are hashed using bcrypt before storage and are never stored in plain text.
+    \item Authentication tokens (JWT) expire after 7 days, requiring users to log in again.
+    \item All note-related API endpoints require a valid JWT token; unauthorized requests are rejected with a 401 status code.
+\end{itemize}
+\textbf{Note Management}
+\begin{itemize}
+    \item Each note must have a non-empty title and content; notes without these required fields are rejected by the server.
+    \item Notes are private to their creator; users can only view, edit, and delete their own notes.
+    \item Tags are optional and are stored as lowercase strings to ensure case-insensitive matching during search.
+    \item Notes can be assigned one of 10 predefined accent colors for visual organization.
+    \item Pinned notes always appear above unpinned notes in the dashboard, regardless of their creation or update date.
+    \item Deleting a note is permanent and cannot be undone; users are prompted with a confirmation dialog before deletion.
+\end{itemize}
+\textbf{Search and Organization}
+\begin{itemize}
+    \item Search queries are performed in real-time with a 300ms debounce delay to optimize API usage.
+    \item Search covers note titles, content, and tags using case-insensitive regex matching.
+    \item An empty search query returns all notes for the authenticated user.
+\end{itemize}
+
+\newpage
+\section{Analysis of Architecture (and/ or) Algorithms}
+{\large \textbf{MERN Stack Architecture}}\\\\
+The MERN stack provides a cohesive, JavaScript-based architecture for building modern web applications. For the Smart Notes application, this stack enables seamless data flow from the MongoDB database through the Express.js API server to the React frontend, all using a single programming language.\\\\
+\begin{enumerate}
+    \item \textbf{MongoDB Atlas (Database Layer):}
+    \begin{itemize}
+        \item MongoDB Atlas serves as the cloud-hosted NoSQL database, storing user profiles and note documents in flexible BSON format.
+        \item Mongoose ODM provides schema validation, middleware hooks (e.g., pre-save password hashing), and query building capabilities.
+        \item Text and compound indexes enable efficient searching and user-specific queries.
+    \end{itemize}
+    \item \textbf{Express.js (Server Framework):}
+    \begin{itemize}
+        \item Express.js handles HTTP request routing, middleware execution, and response generation.
+        \item The middleware pipeline includes CORS handling, JSON body parsing, JWT authentication, and input validation.
+        \item RESTful API endpoints follow consistent URL patterns and HTTP method conventions.
+    \end{itemize}
+    \item \textbf{React (Frontend Library):}
+    \begin{itemize}
+        \item React's component-based architecture enables modular UI development with reusable components.
+        \item React Router provides client-side routing with protected and public route guards.
+        \item Context API manages global authentication state without external state management libraries.
+        \item Vite provides fast development server with Hot Module Replacement and optimized production builds.
+    \end{itemize}
+    \item \textbf{Node.js (Runtime Environment):}
+    \begin{itemize}
+        \item Node.js provides the JavaScript runtime for the Express.js server, enabling event-driven, non-blocking I/O operations.
+        \item The npm ecosystem provides access to essential packages: jsonwebtoken, bcryptjs, mongoose, cors, and dotenv.
+    \end{itemize}
+\end{enumerate}
+\textbf{Why MERN for Smart Notes?}\\\\
+The MERN stack provides a unified JavaScript development experience, reducing context-switching between languages. MongoDB's document model aligns naturally with JSON-based note data, Express.js simplifies API development, React enables a rich interactive UI, and Node.js ties everything together with its efficient runtime. This combination ensures rapid development, maintainability, and scalability.
+
+\section{Project Pipeline}
+
+The Smart Note Taking Web Application follows a structured development pipeline that ensures systematic progress from requirements analysis to deployment.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    block/.style={rectangle, draw=blue!60, fill=blue!10, text width=3cm, text centered, rounded corners, minimum height=1cm, font=\small},
+    arrow/.style={-{Stealth[length=3mm]}, thick, blue!60},
+    node distance=1.5cm
+]
+\node[block] (req) {Requirements Analysis};
+\node[block, below=of req] (design) {System Design};
+\node[block, below=of design] (backend) {Backend Development};
+\node[block, below=of backend] (frontend) {Frontend Development};
+\node[block, below=of frontend] (integration) {Integration Testing};
+\node[block, below=of integration] (deploy) {Deployment};
+
+\draw[arrow] (req) -- (design);
+\draw[arrow] (design) -- (backend);
+\draw[arrow] (backend) -- (frontend);
+\draw[arrow] (frontend) -- (integration);
+\draw[arrow] (integration) -- (deploy);
+\end{tikzpicture}
+\caption{Project Pipeline}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Software Requirements Specification (SRS)}
+
+The Smart Note Taking Web Application is designed to fulfill the following software requirements as defined during the analysis phase:
+
+\subsubsection{Purpose}
+The purpose of this application is to provide a secure, cloud-based platform for personal note management. The system allows users to create, organize, search, and manage notes efficiently through a modern web interface.
+
+\subsubsection{Scope}
+The application covers:
+\begin{itemize}
+    \item User registration and authentication with secure password storage
+    \item Complete CRUD operations for personal notes
+    \item Tag-based categorization and color-coded organization
+    \item Real-time search across titles, content, and tags
+    \item Note pinning for priority management
+    \item Responsive design for desktop and mobile devices
+\end{itemize}
+
+\subsubsection{Functional Requirements}
+\begin{longtable}{|c|p{4cm}|p{6cm}|c|}
+\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{Description} & \textbf{Priority} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{Description} & \textbf{Priority} \\
+\hline
+\endhead
+\hline
+\endfoot
+
+FR01 & User Registration & Users shall be able to register with name, email, and password. Email must be unique. & Essential \\
+\hline
+FR02 & User Login & Users shall be able to log in using valid email and password credentials. & Essential \\
+\hline
+FR03 & JWT Authentication & The system shall issue JWT tokens upon successful login, valid for 7 days. & Essential \\
+\hline
+FR04 & Create Note & Authenticated users shall be able to create notes with title, content, tags, and color. & Essential \\
+\hline
+FR05 & Read Notes & Users shall be able to view all their notes on the dashboard. & Essential \\
+\hline
+FR06 & Update Note & Users shall be able to edit the title, content, tags, and color of existing notes. & Essential \\
+\hline
+FR07 & Delete Note & Users shall be able to permanently delete notes with confirmation. & Essential \\
+\hline
+FR08 & Markdown Editor & Users shall be able to format notes using Markdown with live preview. & Desirable \\
+\hline
+FR09 & Speech to Text & Users shall be able to dictate notes using voice recognition. & Desirable \\
+\hline
+FR10 & Pin Notes & Users shall be able to pin/unpin notes for priority display. & Desirable \\
+\hline
+FR11 & Tag Management & Users shall be able to add and remove tags from notes. & Desirable \\
+\hline
+FR12 & Kanban Board & Users shall be able to organize notes using a drag-and-drop Kanban view. & Desirable \\
+\hline
+FR13 & Calendar View & Users shall be able to view and manage notes on a calendar interface. & Desirable \\
+\hline
+FR14 & Mind Map View & Users shall be able to visualize note connections using dynamic Mind Maps. & Desirable \\
+\hline
+FR15 & Analytics Dashboard & Users shall be able to track productivity through dynamic charts and analytics. & Desirable \\
+\hline
+FR16 & Admin User Management & System administrators shall view and manage registered user accounts securely. & Desirable \\
+\hline
+FR17 & File Uploads & Users shall be able to upload documents and images as note attachments. & Desirable \\
+\hline
+FR18 & Collaboration & Users shall be able to invite others and generate public shareable links matching their notes. & Desirable \\
+\hline
+FR19 & Export to PDF & Users shall be able to export completely formatted Markdown notes into PDF documents. & Desirable \\
+\hline
+FR20 & Smart Reminders & Users shall be able to set future date/time alerts on notes and receive notifications. & Desirable \\
+\hline
+FR21 & Logout & Users shall be able to securely log out, clearing stored tokens. & Essential \\
+\hline
+\caption{Functional Requirements}
+\label{tab:functional_req}
+\end{longtable}
+
+\subsubsection{Non-Functional Requirements}
+\begin{itemize}
+    \item \textbf{Security:} All passwords must be hashed using bcrypt. API endpoints must validate JWT tokens. CORS must be configured to restrict origins.
+    \item \textbf{Performance:} API responses should complete within 500ms. Frontend should load within 3 seconds on standard connections.
+    \item \textbf{Scalability:} MongoDB Atlas cloud database supports horizontal scaling. Stateless JWT authentication enables easy server scaling.
+    \item \textbf{Usability:} The interface must be responsive and accessible on screens from 320px to 2560px width.
+    \item \textbf{Reliability:} MongoDB Atlas provides 99.995\% uptime SLA with automatic failover.
+\end{itemize}
+
+ \section{Feasibility Analysis}
+ 
+ \subsection{Technical Feasibility}
+
+ Technical feasibility assesses whether a project can be successfully developed and implemented using the current available technology, skills, and resources.\\\\
+ \noindent
+The technologies chosen for the Smart Notes project are highly feasible and align well with its requirements. The frontend utilizes React with Vite to provide a fast, responsive single-page application with modern UI patterns including glassmorphism design, speech-to-text APIs, interactive charts (Recharts), and complex data visualizations (React Flow for Mind Maps, dnd-kit for Kanban). The backend is built with Node.js and Express.js, providing a lightweight yet powerful server framework for building RESTful APIs. MongoDB Atlas serves as the cloud database, offering managed infrastructure with automatic scaling, backups, and security features without the need for local database administration. Authentication is handled through JWT tokens and bcrypt password hashing. This combination ensures a scalable, secure, and maintainable application.
+
+ 
+ \subsection{Economical Feasibility}
+ Economic feasibility refers to the assessment of the financial aspects of a project to determine whether it is cost-effective and viable.\\\\
+ The economic feasibility of the Smart Notes project demonstrates that it is cost-effective and sustainable. Development costs are minimized by utilizing free and open-source tools and frameworks---React, Express.js, Node.js, and Vite are all open-source with no licensing fees. MongoDB Atlas provides a generous free tier (M0 cluster) with 512 MB storage, sufficient for development and small-scale deployment. The application does not require any paid third-party APIs or services. Hosting can be achieved through free-tier services such as Render or Railway for the backend and Vercel or Netlify for the frontend. This makes Smart Notes a highly economical solution suitable for educational and personal use.
+
+
+ 
+ \subsection{Operational Feasibility}
+ Operational feasibility evaluates whether the project aligns with operational requirements and whether it can be smoothly integrated into existing processes.\\\\
+ The operational feasibility of the Smart Notes project is strong. The application requires only a modern web browser to access, with no client-side installation needed. The RESTful API design ensures clean separation between frontend and backend, making maintenance and updates straightforward. MongoDB Atlas handles database administration automatically, including backups, scaling, and security patches. The application's modular architecture (separate React components, Express routes, and Mongoose models) enables independent updates to specific features without affecting the entire system. The intuitive dark glassmorphism UI reduces the learning curve for new users, and features like real-time search and note pinning enhance daily usability.
+ 
+ \section{System Environment}
+ 
+ \subsection{Software Environment}
+ \textbf{Node.js (v18+):}
+ Node.js serves as the runtime environment for the backend server. It executes the Express.js application, handles incoming HTTP requests, and manages connections to MongoDB Atlas. Node.js's built-in \texttt{--watch} flag is used during development for automatic server restarts on file changes.\\\\
+ \textbf{Express.js (v4.21):}
+ Express.js is the backend web framework that handles routing, middleware execution, and API endpoint management. It processes CORS configuration, JSON body parsing, JWT authentication middleware, and request validation.\\\\
+ \textbf{React (v18.3) with Vite (v5.4):}
+ React provides the component architecture for the frontend UI, while Vite serves as the build tool and development server. Vite's proxy configuration forwards API requests to the Express backend during development, enabling seamless full-stack development.\\\\
+ \textbf{MongoDB Atlas:}
+ MongoDB Atlas is the cloud-hosted database service used for storing user and note data. Mongoose (v8.7) ODM provides schema definitions, validation, middleware hooks, and query building for interacting with the database.\\\\
+ \textbf{Additional Libraries:}
+ \begin{itemize}
+     \item \texttt{bcryptjs} -- Password hashing with configurable salt rounds
+     \item \texttt{jsonwebtoken} -- JWT token generation and verification
+     \item \texttt{express-validator} -- Request input validation middleware
+     \item \texttt{axios} -- HTTP client with interceptor support
+     \item \texttt{react-router-dom} -- Client-side routing with route guards
+     \item \texttt{react-hot-toast} -- Toast notification system
+     \item \texttt{react-icons} -- Icon library for UI elements
+     \item \texttt{concurrently} -- Runs backend and frontend dev servers simultaneously
+ \end{itemize}
+ 
+ \subsection{Hardware Environment}
+ \textbf{Processor (CPU):} Any modern processor (Intel i3+ or equivalent)\\\\
+ \textbf{Memory (RAM):} 4 GB minimum (8 GB recommended)\\\\
+ \textbf{Storage:} 500 MB free space for application files and dependencies\\\\
+ \textbf{Network:} Active internet connection required for MongoDB Atlas and npm package installation\\\\
+ \textbf{Operating System:} Windows 10/11, macOS, or Linux
+ \newpage
+ 
+ \section{Actors and Roles}
+ The system involves three primary actors:\\\\
+\noindent
+\textbf{System Administrator}
+\\\\
+\textbf{Role:}
+\begin{itemize}
+    \item Has all privileges of a Registered User
+    \item Accesses the secure Admin Dashboard
+    \item Views all registered users, their emails, roles, and total note counts
+    \item Can permanently delete users and all their associated data from the system
+\end{itemize}
+\noindent
+\textbf{Registered User}
+\\\\
+\textbf{Role:}
+\begin{itemize}
+    \item Register a new account with name, email, and password
+    \item Log in using valid credentials to receive a JWT token
+    \item Create, read, update, and delete personal notes with Markdown and Speech-to-Text
+    \item Upload file attachments and export notes to PDF format
+    \item Collaborate by inviting users via email or generating public shareable links
+    \item Set reminders and receive real-time notifications
+    \item Add tags, assign colors, and pin/unpin notes
+    \item View notes as Kanban boards, on Calendars, or as connected Mind Maps
+    \item Search notes by title, content, or tags
+    \item View productivity analytics
+    \item Log out to terminate the session
+\end{itemize}
+\noindent
+\textbf{Unauthenticated Visitor}
+\\\\
+\textbf{Role:}
+\begin{itemize}
+    \item View the home landing page
+    \item View public notes via secure shareable links
+    \item Export public notes to PDF format
+    \item View the login and registration pages
+    \item Register for a new account
+    \item Cannot access dashboard or personal note management features until authenticated
+\end{itemize}
+ 
